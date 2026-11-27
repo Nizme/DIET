@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIET - Daily Income Expense Tracker</title>
+    <meta name="theme-color" content="#6750A4">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236750A4'/%3E%3Crect x='15' y='11' width='34' height='42' rx='6' fill='%23FFFFFF'/%3E%3Crect x='20' y='16' width='24' height='11' rx='3' fill='%23EADDFF'/%3E%3Ctext x='32' y='25' text-anchor='middle' font-family='Arial,sans-serif' font-size='9' font-weight='bold' fill='%2321005D'%3E%E2%82%B9%3C/text%3E%3Ccircle cx='23' cy='34' r='2.5' fill='%236750A4'/%3E%3Ccircle cx='32' cy='34' r='2.5' fill='%236750A4'/%3E%3Ccircle cx='41' cy='34' r='2.5' fill='%236750A4'/%3E%3Ccircle cx='23' cy='41' r='2.5' fill='%236750A4'/%3E%3Ccircle cx='32' cy='41' r='2.5' fill='%236750A4'/%3E%3Ccircle cx='41' cy='41' r='2.5' fill='%236750A4'/%3E%3Crect x='20.5' y='46' width='23' height='4' rx='2' fill='%236750A4'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Material Icons & Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+    <!-- Chart.js for Visual Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF & AutoTable for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        m3: {
+                            primary: '#6750A4',
+                            onPrimary: '#FFFFFF',
+                            primaryContainer: '#EADDFF',
+                            onPrimaryContainer: '#21005D',
+                            surface: '#FEF7FF',
+                            onSurface: '#1D1B20',
+                            surfaceVariant: '#E7E0EC',
+                            onSurfaceVariant: '#49454F',
+                            outline: '#79747E',
+                            background: '#F4F3F8',
+                            error: '#B3261E',
+                            errorContainer: '#F9DEDC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .m3-card {
+            background-color: #ffffff;
+            border-radius: 1.25rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+        }
+        .m3-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+        .phone-container {
+            width: 100%;
+            max-width: 412px;
+            height: 870px;
+            max-height: 95vh;
+        }
+        [hidden] { display: none !important; }
+        .landing-panel { position: absolute; inset: 28px 0 0; z-index: 45; background: #F4F3F8; overflow-y: auto; padding: 24px 20px 20px; }
+        .landing-panel button:focus-visible, dialog button:focus-visible { outline: 3px solid #6750A4; outline-offset: 3px; }
+        .book-card { width: 100%; text-align: left; border: 1px solid #E7E0EC; padding: 16px; border-radius: 18px; background: white; display: flex; align-items: center; gap: 12px; }
+        .book-card:hover { border-color: #6750A4; background: #FEF7FF; }
+        dialog { color: #1D1B20; width: min(90vw, 360px); border-radius: 24px; padding: 24px; background: #FEF7FF; }
+        dialog::backdrop { background: #21005D88; backdrop-filter: blur(4px); }
+        .det-primary { background: #6750A4; color: white; border-radius: 14px; padding: 13px 16px; font-weight: 600; }
+        .det-secondary { color: #6750A4; border-radius: 14px; padding: 12px 16px; font-weight: 600; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-800 flex items-center justify-center min-h-screen p-2 sm:p-4">
+
+    <!-- Mobile Device Frame Container -->
+    <div class="phone-container bg-black rounded-[48px] p-3 shadow-2xl relative flex flex-col border-4 border-slate-700 overflow-hidden">
+
+        <!-- Camera Punch Hole & Top Bezel -->
+        <div class="absolute top-0 left-0 right-0 h-7 bg-black z-50 flex justify-center items-center px-6">
+            <div class="w-16 h-4 bg-black rounded-b-xl flex justify-center items-center">
+                <div class="w-3.5 h-3.5 bg-slate-900 rounded-full border border-slate-800"></div>
+            </div>
+            <div class="absolute right-6 top-1.5 flex items-center gap-1.5 text-white text-[10px]">
+                <span class="material-icons-outlined text-xs">wifi</span>
+                <span class="material-icons-outlined text-xs">signal_cellular_4_bar</span>
+                <span class="text-[11px] font-medium ml-1">98%</span>
+            </div>
+            <div class="absolute left-6 top-1.5 text-white text-[11px] font-medium" id="status-time">
+                09:41
+            </div>
+        </div>
+
+        <!-- Phone Inner Screen -->
+        <div class="w-full h-full bg-m3-background rounded-[36px] overflow-hidden flex flex-col relative pt-7">
+
+            <!-- LANDING SCREEN -->
+            <section id="landing-screen" class="landing-panel" aria-labelledby="landing-title">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-[60px] h-[60px] rounded-2xl bg-m3-primary flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-12 h-12">
+                            <rect x="14" y="10" width="36" height="44" rx="7" fill="#FFFFFF"/>
+                            <rect x="19" y="15" width="26" height="12" rx="3" fill="#EADDFF"/>
+                            <text x="32" y="24.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="bold" fill="#21005D">₹</text>
+                            <circle cx="23" cy="34" r="2.6" fill="#6750A4"/>
+                            <circle cx="32" cy="34" r="2.6" fill="#6750A4"/>
+                            <circle cx="41" cy="34" r="2.6" fill="#6750A4"/>
+                            <circle cx="23" cy="41.5" r="2.6" fill="#6750A4"/>
+                            <circle cx="32" cy="41.5" r="2.6" fill="#6750A4"/>
+                            <rect x="38.5" y="39" width="5" height="9.5" rx="2" fill="#6750A4"/>
+                            <circle cx="23" cy="48.5" r="2.6" fill="#6750A4"/>
+                            <circle cx="32" cy="48.5" r="2.6" fill="#6750A4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-m3-primary bg-m3-primaryContainer px-2 py-1 rounded-full">Version 2.1</span>
+                        <h1 id="landing-title" tabindex="-1" class="text-xl font-bold text-m3-onSurface mt-2 leading-tight">DIET - Daily Income Expense Tracker</h1>
+                    </div>
+                </div>
+
+                <div class="m3-card p-4 mb-6 text-xs text-m3-onSurfaceVariant">
+                    <dl class="space-y-2">
+                        <div><dt class="inline">Publisher: </dt><dd class="inline font-semibold text-m3-onSurface">NizarAhamed</dd></div>
+                        <div><dt class="inline">Company: </dt><dd class="inline font-semibold text-m3-onSurface">Lighthouse Academy</dd></div>
+                        <div><dt class="inline">Contact: </dt><dd class="inline font-semibold text-m3-onSurface">87545-93261 / write2lighthouseacademy@gmail.com</dd></div>
+                    </dl>
+                </div>
+
+                <p class="text-xs uppercase tracking-widest text-m3-primary font-semibold mb-1">Your everyday finances</p>
+                <h2 class="text-2xl font-bold text-m3-onSurface">Account Books</h2>
+                <p class="text-xs text-m3-onSurfaceVariant mt-1 mb-4">Choose a book to track income, expenses, and reports.</p>
+
+                <div id="book-list" class="space-y-3" aria-live="polite">
+                    <p class="text-sm py-6 animate-pulse">Loading your account books…</p>
+                </div>
+
+                <p class="text-[11px] text-m3-onSurfaceVariant mt-3">Net balance = Total Income − Total Expense.</p>
+                <button id="create-book-button" onclick="openCreateBook()" class="det-primary w-full mt-4" disabled>+ Create New Account Book</button>
+                <p id="book-status" role="status" class="text-xs text-m3-error mt-3"></p>
+                <button id="retry-books" onclick="loadStoredData()" class="det-secondary w-full" hidden>Retry loading books</button>
+
+                <div class="border-t border-m3-surfaceVariant mt-6 pt-3">
+                    <button onclick="document.getElementById('exit-dialog').showModal()" class="det-secondary w-full flex items-center justify-center gap-2">
+                        <span class="material-icons-outlined text-lg" aria-hidden="true">logout</span>Exit App
+                    </button>
+                </div>
+            </section>
+
+            <!-- EXITED SCREEN -->
+            <section id="exited-screen" class="landing-panel flex flex-col items-center justify-center text-center" hidden aria-labelledby="exited-title">
+                <div class="w-[72px] h-[72px] rounded-2xl bg-m3-primary flex items-center justify-center shadow-sm mb-6" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-14 h-14">
+                        <rect x="14" y="10" width="36" height="44" rx="7" fill="#FFFFFF"/>
+                        <rect x="19" y="15" width="26" height="12" rx="3" fill="#EADDFF"/>
+                        <text x="32" y="24.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="bold" fill="#21005D">₹</text>
+                        <circle cx="23" cy="34" r="2.6" fill="#6750A4"/>
+                        <circle cx="32" cy="34" r="2.6" fill="#6750A4"/>
+                        <circle cx="41" cy="34" r="2.6" fill="#6750A4"/>
+                        <circle cx="23" cy="41.5" r="2.6" fill="#6750A4"/>
+                        <circle cx="32" cy="41.5" r="2.6" fill="#6750A4"/>
+                        <rect x="38.5" y="39" width="5" height="9.5" rx="2" fill="#6750A4"/>
+                        <circle cx="23" cy="48.5" r="2.6" fill="#6750A4"/>
+                        <circle cx="32" cy="48.5" r="2.6" fill="#6750A4"/>
+                    </svg>
+                </div>
+                <h2 id="exited-title" tabindex="-1" class="text-2xl font-bold">You have safely exited DIET</h2>
+                <p class="text-sm text-m3-onSurfaceVariant mt-3 mb-6">Your saved books are ready when you return.</p>
+                <button onclick="showLanding()" class="det-primary">Reopen App</button>
+            </section>
+
+            <!-- DASHBOARD SCREEN -->
+            <div id="dashboard-screen" class="flex flex-col flex-1 min-h-0" hidden inert>
+                <!-- App Top Header Bar -->
+                <header class="bg-m3-surface px-4 py-3 flex justify-between items-center border-b border-m3-surfaceVariant/40 shadow-sm z-10">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-m3-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-7 h-7">
+                                <rect x="14" y="10" width="36" height="44" rx="7" fill="#FFFFFF"/>
+                                <rect x="19" y="15" width="26" height="12" rx="3" fill="#EADDFF"/>
+                                <text x="32" y="24.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="bold" fill="#21005D">₹</text>
+                                <circle cx="23" cy="36" r="2.8" fill="#6750A4"/>
+                                <circle cx="32" cy="36" r="2.8" fill="#6750A4"/>
+                                <circle cx="41" cy="36" r="2.8" fill="#6750A4"/>
+                                <circle cx="23" cy="45" r="2.8" fill="#6750A4"/>
+                                <circle cx="32" cy="45" r="2.8" fill="#6750A4"/>
+                                <circle cx="41" cy="45" r="2.8" fill="#6750A4"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="font-bold text-lg text-m3-onSurface tracking-tight leading-none">DIET</h1>
+                            <p id="active-book-name" class="text-xs text-m3-onSurfaceVariant truncate mt-0.5"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="toggleReportModal()" class="p-2 rounded-full hover:bg-m3-surfaceVariant text-m3-onSurfaceVariant transition" title="Daily/Weekly/Monthly/Yearly Reports & Export">
+                            <span class="material-icons-outlined">assessment</span>
+                        </button>
+                        <button onclick="toggleSearchFilterModal()" class="p-2 rounded-full hover:bg-m3-surfaceVariant text-m3-onSurfaceVariant transition" title="Filter & Search">
+                            <span class="material-icons-outlined">filter_list</span>
+                        </button>
+                        <button onclick="toggleSettingsModal()" class="p-2 rounded-full hover:bg-m3-surfaceVariant text-m3-onSurfaceVariant transition" title="Settings & Data">
+                            <span class="material-icons-outlined">settings</span>
+                        </button>
+                    </div>
+                </header>
+
+                <button onclick="showLanding()" class="text-left px-4 py-2 text-xs font-semibold text-m3-primary bg-white border-b border-m3-surfaceVariant">⌂ Home / Switch Book</button>
+                <p id="save-status" role="status" class="text-xs text-m3-error px-4 bg-white"></p>
+
+                <!-- Active View Container -->
+                <main class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4 pb-20" id="main-content">
+
+                    <!-- TAB 1: TRANSACTIONS VIEW -->
+                    <div id="view-expenses" class="space-y-4">
+                        <!-- Summary Overview Card -->
+                        <div class="bg-gradient-to-br from-m3-primary to-purple-800 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
+                            <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-xs uppercase tracking-wider text-purple-200 font-medium">Net Balance</p>
+                                    <h2 class="text-3xl font-extrabold mt-1 tracking-tight" id="dashboard-net-balance">₹0.00</h2>
+                                </div>
+                                <button onclick="toggleReportModal()" class="bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition">
+                                    <span class="material-icons-outlined text-sm">summarize</span> Reports
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5 mt-4">
+                                <div class="bg-white/15 rounded-xl p-2.5">
+                                    <span class="block text-[10px] uppercase tracking-wide text-emerald-200">Total Income</span>
+                                    <span class="text-sm font-bold text-emerald-200" id="dashboard-total-income">₹0.00</span>
+                                </div>
+                                <div class="bg-white/15 rounded-xl p-2.5">
+                                    <span class="block text-[10px] uppercase tracking-wide text-rose-200">Total Expense</span>
+                                    <span class="text-sm font-bold text-rose-200" id="dashboard-total-expense">₹0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center mt-3.5 pt-3 border-t border-white/20 text-xs text-purple-100">
+                                <div>
+                                    <span class="block text-[10px] text-purple-200">Active Filters</span>
+                                    <span id="active-filter-label" class="font-semibold text-white">All Records</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="openExpenseModal(null, 'income')" class="bg-emerald-500/90 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-0.5 transition">
+                                        <span class="material-icons-outlined text-sm">add</span> Income
+                                    </button>
+                                    <button onclick="openExpenseModal(null, 'expense')" class="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-0.5 transition">
+                                        <span class="material-icons-outlined text-sm">add</span> Expense
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Type Quick Filter Pills -->
+                        <div class="flex gap-2 text-xs">
+                            <button onclick="setQuickTypeFilter('ALL')" id="pill-type-ALL" class="px-3 py-1.5 rounded-full font-semibold bg-m3-primary text-m3-onPrimary transition">All</button>
+                            <button onclick="setQuickTypeFilter('income')" id="pill-type-income" class="px-3 py-1.5 rounded-full font-semibold bg-white text-emerald-700 border border-emerald-200 transition">Income</button>
+                            <button onclick="setQuickTypeFilter('expense')" id="pill-type-expense" class="px-3 py-1.5 rounded-full font-semibold bg-white text-rose-700 border border-rose-200 transition">Expense</button>
+                        </div>
+
+                        <!-- Active Filter Pill Indicator -->
+                        <div id="filter-indicator-bar" class="hidden flex items-center justify-between bg-m3-primaryContainer text-m3-onPrimaryContainer text-xs px-3 py-2 rounded-xl border border-m3-primary/20">
+                            <span class="flex items-center gap-1 overflow-hidden truncate">
+                                <span class="material-icons-outlined text-sm">filter_alt</span>
+                                <span id="filter-indicator-text">Filtered view active</span>
+                            </span>
+                            <button onclick="resetFilters()" class="text-m3-primary font-bold hover:underline ml-2">Clear</button>
+                        </div>
+
+                        <!-- Transactions List Header & Controls -->
+                        <div class="flex items-center justify-between pt-1">
+                            <h3 class="font-bold text-m3-onSurface text-sm tracking-wide uppercase">Recent Entries</h3>
+                            <div class="text-xs text-m3-onSurfaceVariant">
+                                <span id="entry-count">0</span> items
+                            </div>
+                        </div>
+
+                        <!-- Transactions List Container -->
+                        <div id="expense-list-container" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- TAB 2: CATEGORIES VIEW -->
+                    <div id="view-categories" class="space-y-4 hidden">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-bold text-m3-onSurface">Categories</h2>
+                                <p class="text-xs text-m3-onSurfaceVariant">Income & expense category rules</p>
+                            </div>
+                            <button onclick="openCategoryModal()" class="bg-m3-primary text-m3-onPrimary px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 shadow-sm hover:opacity-95 transition">
+                                <span class="material-icons-outlined text-sm">add</span> Add New
+                            </button>
+                        </div>
+
+                        <div id="category-list-container" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- TAB 3: ANALYTICS VIEW -->
+                    <div id="view-analytics" class="space-y-4 hidden">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-bold text-m3-onSurface">Visual Analytics</h2>
+                                <p class="text-xs text-m3-onSurfaceVariant">Income vs. Expense & category totals</p>
+                            </div>
+                            <button onclick="toggleReportModal()" class="bg-m3-primaryContainer text-m3-onPrimaryContainer px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1">
+                                <span class="material-icons-outlined text-sm">assessment</span> Full Report
+                            </button>
+                        </div>
+
+                        <div class="m3-card p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-xs font-bold text-m3-onSurfaceVariant uppercase tracking-wide" id="chart-title">Expenses by Category</h3>
+                                <select id="analytics-mode" onchange="renderAnalytics()" class="bg-m3-background border border-m3-outline/30 rounded-lg px-2 py-1 text-xs font-medium text-m3-onSurface">
+                                    <option value="expense">Expenses</option>
+                                    <option value="income">Income</option>
+                                </select>
+                            </div>
+                            <div class="relative w-full h-56 flex items-center justify-center">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="m3-card p-4 space-y-3">
+                            <h3 class="text-xs font-bold text-m3-onSurfaceVariant uppercase tracking-wide">Category Totals</h3>
+                            <div id="analytics-summary-list" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                </main>
+
+                <!-- Floating Action Button (FAB) -->
+                <button onclick="openExpenseModal()" id="main-fab" title="Add Transaction" class="absolute right-5 bottom-20 bg-m3-primaryContainer text-m3-onPrimaryContainer hover:bg-purple-300 p-4 rounded-2xl shadow-lg flex items-center justify-center transition-all transform active:scale-95 z-20">
+                    <span class="material-icons-outlined text-2xl text-m3-onPrimaryContainer">add</span>
+                </button>
+
+                <!-- Android Bottom Navigation Bar -->
+                <nav class="absolute bottom-0 left-0 right-0 bg-m3-surface border-t border-m3-surfaceVariant/50 flex justify-around items-center h-16 px-2 z-30">
+                    <button onclick="switchTab('expenses')" id="nav-expenses" class="flex flex-col items-center justify-center w-full h-full text-m3-primary transition">
+                        <div class="px-4 py-1 rounded-full bg-m3-primaryContainer/80 flex items-center justify-center mb-0.5">
+                            <span class="material-icons-outlined text-xl">receipt_long</span>
+                        </div>
+                        <span class="text-[11px] font-medium tracking-tight">Transactions</span>
+                    </button>
+                    <button onclick="switchTab('categories')" id="nav-categories" class="flex flex-col items-center justify-center w-full h-full text-m3-onSurfaceVariant transition">
+                        <div class="px-4 py-1 rounded-full flex items-center justify-center mb-0.5">
+                            <span class="material-icons-outlined text-xl">category</span>
+                        </div>
+                        <span class="text-[11px] font-medium tracking-tight">Categories</span>
+                    </button>
+                    <button onclick="switchTab('analytics')" id="nav-analytics" class="flex flex-col items-center justify-center w-full h-full text-m3-onSurfaceVariant transition">
+                        <div class="px-4 py-1 rounded-full flex items-center justify-center mb-0.5">
+                            <span class="material-icons-outlined text-xl">pie_chart</span>
+                        </div>
+                        <span class="text-[11px] font-medium tracking-tight">Analytics</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Android Gesture Navigation Pill Bar -->
+            <div class="absolute bottom-1 left-0 right-0 flex justify-center pointer-events-none z-40">
+                <div class="w-32 h-1 bg-slate-400 rounded-full opacity-60"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALS & DIALOGS ==================== -->
+
+    <!-- 1. ADD / EDIT TRANSACTION MODAL (INCOME & EXPENSE) -->
+    <div id="expense-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-m3-surface w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-100 max-h-[92vh] overflow-y-auto no-scrollbar">
+            <div class="flex justify-between items-center border-b border-m3-surfaceVariant pb-3">
+                <h3 class="font-bold text-base text-m3-onSurface" id="expense-modal-title">Add Transaction</h3>
+                <button onclick="closeExpenseModal()" class="text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant p-1 rounded-full">
+                    <span class="material-icons-outlined text-xl">close</span>
+                </button>
+            </div>
+
+            <form id="expense-form" onsubmit="saveExpense(event)" class="space-y-3">
+                <input type="hidden" id="expense-id">
+
+                <!-- Entry Type Selector -->
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Transaction Type</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border cursor-pointer text-xs font-bold transition" id="type-label-expense">
+                            <input type="radio" name="entry-type" value="expense" checked onchange="onEntryTypeChange()" class="sr-only">
+                            <span class="material-icons-outlined text-sm">arrow_upward</span> Expense
+                        </label>
+                        <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border cursor-pointer text-xs font-bold transition" id="type-label-income">
+                            <input type="radio" name="entry-type" value="income" onchange="onEntryTypeChange()" class="sr-only">
+                            <span class="material-icons-outlined text-sm">arrow_downward</span> Income
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Amount (₹)</label>
+                    <input type="number" step="0.01" min="0.01" id="expense-amount" required placeholder="0.00" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-3 py-2.5 text-lg font-bold text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Description</label>
+                    <input type="text" id="expense-desc" required placeholder="e.g. Course Fee / Grocery Shopping" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-3 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Category</label>
+                        <select id="expense-category" required class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2.5 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Payment Mode</label>
+                        <select id="expense-payment" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2.5 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                            <option value="Cash">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Card">Card</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Date</label>
+                        <input type="date" id="expense-date" required class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2.5 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Time</label>
+                        <input type="time" id="expense-time" required class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2.5 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-m3-surfaceVariant">
+                    <button type="button" onclick="closeExpenseModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant">Cancel</button>
+                    <button type="submit" class="bg-m3-primary text-m3-onPrimary px-5 py-2 rounded-xl text-xs font-semibold shadow hover:opacity-95">Save Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. ADD / EDIT CATEGORY MODAL -->
+    <div id="category-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-m3-surface w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-100">
+            <div class="flex justify-between items-center border-b border-m3-surfaceVariant pb-3">
+                <h3 class="font-bold text-base text-m3-onSurface" id="category-modal-title">Manage Category</h3>
+                <button onclick="closeCategoryModal()" class="text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant p-1 rounded-full">
+                    <span class="material-icons-outlined text-xl">close</span>
+                </button>
+            </div>
+
+            <form id="category-form" onsubmit="saveCategory(event)" class="space-y-3">
+                <input type="hidden" id="category-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Category Name</label>
+                    <input type="text" id="category-name" required placeholder="e.g. Fees, Salary, Travel" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-3 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Applies To</label>
+                        <select id="category-type" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2.5 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                            <option value="both">Income & Expense</option>
+                            <option value="expense">Expense Only</option>
+                            <option value="income">Income Only</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Color Theme</label>
+                        <input type="color" id="category-color" value="#6750A4" class="w-full h-9 bg-m3-background border border-m3-outline/40 rounded-xl p-1 cursor-pointer">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Icon (Material Icon)</label>
+                    <select id="category-icon" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2.5 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                        <option value="payments">Income / Payments</option>
+                        <option value="account_balance">Salary / Grants</option>
+                        <option value="shopping_bag">Shopping Bag</option>
+                        <option value="restaurant">Restaurant</option>
+                        <option value="directions_car">Transport</option>
+                        <option value="home">Home & Utilities</option>
+                        <option value="movie">Entertainment</option>
+                        <option value="medical_services">Medical/Health</option>
+                        <option value="school">Training & Fees</option>
+                        <option value="flight">Travel</option>
+                        <option value="work">Business</option>
+                        <option value="fitness_center">Fitness</option>
+                        <option value="receipt">Other/General</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <input type="checkbox" id="category-enabled" checked class="w-4 h-4 text-m3-primary rounded focus:ring-m3-primary border-m3-outline">
+                    <label for="category-enabled" class="text-xs font-medium text-m3-onSurface">Enable category for new entries</label>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-m3-surfaceVariant">
+                    <button type="button" onclick="closeCategoryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant">Cancel</button>
+                    <button type="submit" class="bg-m3-primary text-m3-onPrimary px-5 py-2 rounded-xl text-xs font-semibold shadow hover:opacity-95">Save Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. SEARCH & FILTER MODAL -->
+    <div id="filter-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-m3-surface w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-100">
+            <div class="flex justify-between items-center border-b border-m3-surfaceVariant pb-3">
+                <h3 class="font-bold text-base text-m3-onSurface flex items-center gap-1.5">
+                    <span class="material-icons-outlined text-m3-primary">filter_alt</span> Filters & Search
+                </h3>
+                <button onclick="toggleSearchFilterModal()" class="text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant p-1 rounded-full">
+                    <span class="material-icons-outlined text-xl">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Transaction Type</label>
+                    <select id="filter-type" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-3 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                        <option value="ALL">All (Income & Expense)</option>
+                        <option value="income">Income Only</option>
+                        <option value="expense">Expense Only</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Search Keyword</label>
+                    <div class="relative">
+                        <span class="material-icons-outlined absolute left-3 top-2.5 text-m3-outline text-sm">search</span>
+                        <input type="text" id="filter-keyword" placeholder="Search description..." class="w-full bg-m3-background border border-m3-outline/40 rounded-xl pl-9 pr-3 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">Filter by Category</label>
+                    <select id="filter-category" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-3 py-2 text-sm text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                        <option value="ALL">All Categories</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">From Date</label>
+                        <input type="date" id="filter-date-from" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-m3-onSurfaceVariant mb-1">To Date</label>
+                        <input type="date" id="filter-date-to" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-3 border-t border-m3-surfaceVariant">
+                    <button type="button" onclick="resetFilters()" class="text-m3-error font-semibold text-xs hover:underline">Reset Filters</button>
+                    <button type="button" onclick="applyFilters()" class="bg-m3-primary text-m3-onPrimary px-5 py-2 rounded-xl text-xs font-semibold shadow hover:opacity-95">Apply Filter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SETTINGS & DATA PERSISTENCE MODAL -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-m3-surface w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-100">
+            <div class="flex justify-between items-center border-b border-m3-surfaceVariant pb-3">
+                <h3 class="font-bold text-base text-m3-onSurface flex items-center gap-1.5">
+                    <span class="material-icons-outlined text-m3-primary">settings</span> Data & Settings
+                </h3>
+                <button onclick="toggleSettingsModal()" class="text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant p-1 rounded-full">
+                    <span class="material-icons-outlined text-xl">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-xs text-m3-onSurfaceVariant">Manage application storage, generate backups, or reset the active book.</p>
+
+                <div class="bg-m3-background p-3 rounded-2xl space-y-2 border border-m3-outline/20">
+                    <h4 class="text-xs font-bold text-m3-onSurface">Backup & Restore</h4>
+                    <div class="flex gap-2">
+                        <button onclick="exportJSONData()" class="flex-1 bg-m3-primaryContainer text-m3-onPrimaryContainer py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-purple-200 transition">
+                            <span class="material-icons-outlined text-sm">download</span> Export JSON
+                        </button>
+                        <label class="flex-1 bg-m3-surfaceVariant text-m3-onSurfaceVariant py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer hover:bg-slate-300 transition">
+                            <span class="material-icons-outlined text-sm">upload</span> Import JSON
+                            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importJSONData(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-m3-errorContainer/40 p-3 rounded-2xl space-y-2 border border-m3-error/20">
+                    <h4 class="text-xs font-bold text-m3-error">Danger Zone</h4>
+                    <button onclick="clearAllData()" class="w-full bg-m3-error text-white py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-red-700 transition">
+                        <span class="material-icons-outlined text-sm">delete_forever</span> Reset Active Book Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. DAILY / WEEKLY / MONTHLY / YEARLY REPORT & EXPORT MODAL -->
+    <div id="report-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-m3-surface w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-100 max-h-[92vh] overflow-y-auto no-scrollbar">
+            <div class="flex justify-between items-center border-b border-m3-surfaceVariant pb-3">
+                <h3 class="font-bold text-base text-m3-onSurface flex items-center gap-1.5">
+                    <span class="material-icons-outlined text-m3-primary">assessment</span> Income vs. Expense Report
+                </h3>
+                <button onclick="toggleReportModal()" class="text-m3-onSurfaceVariant hover:bg-m3-surfaceVariant p-1 rounded-full">
+                    <span class="material-icons-outlined text-xl">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <!-- Period Preset Tabs -->
+                <div>
+                    <label class="block font-semibold text-m3-onSurfaceVariant mb-1">Report Period</label>
+                    <div class="grid grid-cols-4 gap-1.5" id="report-period-tabs">
+                        <button type="button" onclick="applyReportPeriod('daily')" data-period="daily" class="period-btn py-2 rounded-xl font-semibold border border-m3-outline/30 bg-m3-background text-m3-onSurface">Daily</button>
+                        <button type="button" onclick="applyReportPeriod('weekly')" data-period="weekly" class="period-btn py-2 rounded-xl font-semibold border border-m3-outline/30 bg-m3-background text-m3-onSurface">Weekly</button>
+                        <button type="button" onclick="applyReportPeriod('monthly')" data-period="monthly" class="period-btn py-2 rounded-xl font-semibold border border-m3-primary bg-m3-primary text-m3-onPrimary">Monthly</button>
+                        <button type="button" onclick="applyReportPeriod('yearly')" data-period="yearly" class="period-btn py-2 rounded-xl font-semibold border border-m3-outline/30 bg-m3-background text-m3-onSurface">Yearly</button>
+                    </div>
+                </div>
+
+                <!-- Date Range Selection -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-semibold text-m3-onSurfaceVariant mb-1">From Date</label>
+                        <input type="date" id="report-date-from" onchange="markCustomPeriod(); updateReportPreview();" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-m3-onSurfaceVariant mb-1">To Date</label>
+                        <input type="date" id="report-date-to" onchange="markCustomPeriod(); updateReportPreview();" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                    </div>
+                </div>
+
+                <!-- Type & Category Filter -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-semibold text-m3-onSurfaceVariant mb-1">Type</label>
+                        <select id="report-type" onchange="updateReportPreview()" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                            <option value="ALL">All Entries</option>
+                            <option value="income">Income Only</option>
+                            <option value="expense">Expense Only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-m3-onSurfaceVariant mb-1">Category</label>
+                        <select id="report-category" onchange="updateReportPreview()" class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-2 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                            <option value="ALL">All Categories</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Live Keyword Filter -->
+                <div>
+                    <label class="block font-semibold text-m3-onSurfaceVariant mb-1">Description / Mode Search</label>
+                    <input type="text" id="report-keyword" oninput="updateReportPreview()" placeholder="Optional description or Cash/UPI..." class="w-full bg-m3-background border border-m3-outline/40 rounded-xl px-3 py-2 text-xs text-m3-onSurface focus:outline-none focus:border-m3-primary">
+                </div>
+
+                <!-- On-Screen Report Summary Box -->
+                <div class="bg-m3-primaryContainer/45 border border-m3-primary/30 rounded-2xl p-3 space-y-1.5">
+                    <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wide text-m3-onPrimaryContainer">
+                        <span id="report-period-heading">Monthly Summary</span>
+                        <span id="report-preview-count">0 entries</span>
+                    </div>
+                    <div class="flex justify-between font-semibold text-emerald-800">
+                        <span>Total Income:</span>
+                        <span id="report-preview-income">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between font-semibold text-rose-800">
+                        <span>Total Expense:</span>
+                        <span id="report-preview-expense">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-m3-onPrimaryContainer pt-1.5 border-t border-m3-primary/20">
+                        <span>Net Balance:</span>
+                        <span id="report-preview-net">₹0.00</span>
+                    </div>
+                </div>
+
+                <!-- On-Screen Breakdown Table -->
+                <div class="bg-white border border-m3-surfaceVariant rounded-2xl p-2.5 max-h-40 overflow-y-auto">
+                    <div class="text-[11px] font-bold text-m3-onSurfaceVariant mb-1.5">On-Screen Statement Preview</div>
+                    <div id="report-screen-rows" class="space-y-1.5 text-[11px]"></div>
+                </div>
+
+                <!-- Format Selection -->
+                <div>
+                    <label class="block font-semibold text-m3-onSurfaceVariant mb-1">Export Format</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2 p-2.5 bg-m3-background border border-m3-outline/30 rounded-xl cursor-pointer hover:border-m3-primary">
+                            <input type="radio" name="report-format" value="excel" checked class="text-m3-primary focus:ring-m3-primary">
+                            <span class="font-medium text-m3-onSurface">Excel (.xlsx)</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 bg-m3-background border border-m3-outline/30 rounded-xl cursor-pointer hover:border-m3-primary">
+                            <input type="radio" name="report-format" value="pdf" class="text-m3-primary focus:ring-m3-primary">
+                            <span class="font-medium text-m3-onSurface">PDF Document</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <div class="pt-2 border-t border-m3-surfaceVariant">
+                    <button type="button" onclick="generateReport()" class="w-full bg-m3-primary text-m3-onPrimary py-2.5 rounded-xl text-xs font-semibold shadow flex items-center justify-center gap-1 hover:opacity-95 transition">
+                        <span class="material-icons-outlined text-base">file_download</span> Download Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="create-book-dialog" aria-labelledby="create-book-title">
+        <form onsubmit="createBook(event)" class="space-y-4">
+            <h2 id="create-book-title" class="text-xl font-bold">Create Account Book</h2>
+            <div>
+                <label for="book-name" class="block text-sm mb-2">Book name</label>
+                <input id="book-name" required maxlength="80" placeholder="e.g. Household / Academy Book" class="w-full border border-m3-outline rounded-xl p-3" autofocus>
+            </div>
+            <p id="create-book-error" role="alert" class="text-xs text-m3-error"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('create-book-dialog').close()" class="det-secondary">Cancel</button>
+                <button id="save-book-button" class="det-primary">Create Book</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="exit-dialog" aria-labelledby="exit-title">
+        <h2 id="exit-title" class="text-xl font-bold">Are you sure you want to exit DIET?</h2>
+        <div class="flex justify-end gap-2 mt-6">
+            <button autofocus onclick="document.getElementById('exit-dialog').close()" class="det-secondary">No</button>
+            <button onclick="exitApp()" class="det-primary">Yes</button>
+        </div>
+    </dialog>
+
+    <!-- APP LOGIC & SCRIPT -->
+    <script>
+        const INITIAL_CATEGORIES = [
+            { id: 'cat-1', name: 'Food & Dining', type: 'expense', icon: 'restaurant', color: '#EF4444', enabled: true },
+            { id: 'cat-2', name: 'Shopping', type: 'expense', icon: 'shopping_bag', color: '#3B82F6', enabled: true },
+            { id: 'cat-3', name: 'Transportation', type: 'expense', icon: 'directions_car', color: '#F59E0B', enabled: true },
+            { id: 'cat-4', name: 'Bills & Utilities', type: 'expense', icon: 'home', color: '#10B981', enabled: true },
+            { id: 'cat-5', name: 'Entertainment', type: 'expense', icon: 'movie', color: '#8B5CF6', enabled: true },
+            { id: 'cat-6', name: 'Health & Medical', type: 'expense', icon: 'medical_services', color: '#EC4899', enabled: true },
+            { id: 'cat-7', name: 'Fees & Tuition', type: 'income', icon: 'school', color: '#059669', enabled: true },
+            { id: 'cat-8', name: 'Salary / Stipend', type: 'income', icon: 'payments', color: '#0D9488', enabled: true },
+            { id: 'cat-9', name: 'Other Income', type: 'income', icon: 'account_balance', color: '#0284C7', enabled: true }
+        ];
+
+        const LOCAL_BOOKS_KEY = 'diet_account_books_v1';
+
+        let categories = [];
+        let expenses = [];
+        let activeTab = 'expenses';
+        let activeReportPeriod = 'monthly';
+        let filterState = {
+            type: 'ALL',
+            keyword: '',
+            categoryId: 'ALL',
+            dateFrom: '',
+            dateTo: ''
+        };
+        let chartInstance = null;
+
+        function getTodayISO() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getNowTimeHHMM() {
+            const now = new Date();
+            return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function formatINR(amount) {
+            const num = Number(amount) || 0;
+            const sign = num < 0 ? '-' : '';
+            return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        function normalizeEntry(entry) {
+            return {
+                ...entry,
+                type: entry.type === 'income' ? 'income' : 'expense',
+                amount: Number(entry.amount) || 0,
+                paymentMode: entry.paymentMode || 'Cash',
+                time: entry.time || '09:00',
+                date: entry.date || getTodayISO()
+            };
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateClock();
+            setInterval(updateClock, 30000);
+            loadStoredData();
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('status-time').textContent = `${hours}:${minutes}`;
+        }
+
+        let books = [];
+        let activeBookId = null;
+        let saveQueue = Promise.resolve();
+        let saveFailed = false;
+
+        function readLocalBooks() {
+            try {
+                const raw = localStorage.getItem(LOCAL_BOOKS_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function writeLocalBooks(nextBooks) {
+            localStorage.setItem(LOCAL_BOOKS_KEY, JSON.stringify(nextBooks));
+        }
+
+        async function bookAPI(path = '', method = 'GET', data) {
+            const isLocalFile = window.location.protocol === 'file:';
+            const localBooks = readLocalBooks();
+
+            if (!isLocalFile) {
+                try {
+                    const response = await fetch('/api/books' + path, {
+                        method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: data ? JSON.stringify(data) : undefined
+                    });
+                    if (response.ok) {
+                        const json = await response.json();
+                        if (method === 'GET' && Array.isArray(json) && json.length) {
+                            writeLocalBooks(json);
+                        }
+                        return json;
+                    }
+                } catch {
+                    // Fall through to local storage persistence
+                }
+            }
+
+            if (method === 'GET') {
+                return localBooks;
+            }
+            if (method === 'POST') {
+                const created = {
+                    id: 'book-' + Date.now(),
+                    name: data.name,
+                    categories: structuredClone(data.categories || INITIAL_CATEGORIES),
+                    expenses: (data.expenses || []).map(normalizeEntry)
+                };
+                const updated = [...localBooks, created];
+                writeLocalBooks(updated);
+                return created;
+            }
+            if (method === 'PUT') {
+                const id = path.replace('/', '');
+                const updated = localBooks.map(b => b.id === id ? {
+                    ...b,
+                    categories: structuredClone(data.categories),
+                    expenses: (data.expenses || []).map(normalizeEntry)
+                } : b);
+                writeLocalBooks(updated);
+                return { ok: true };
+            }
+            return localBooks;
+        }
+
+        async function loadStoredData() {
+            document.getElementById('book-status').textContent = '';
+            document.getElementById('retry-books').hidden = true;
+            try {
+                books = await bookAPI();
+                const oldExpenses = localStorage.getItem('spend_smart_expenses');
+                const oldCategories = localStorage.getItem('spend_smart_categories');
+                if (!books.length && (oldExpenses || oldCategories)) {
+                    const migrated = await bookAPI('', 'POST', {
+                        name: 'My Account Book',
+                        expenses: oldExpenses ? JSON.parse(oldExpenses) : [],
+                        categories: oldCategories ? JSON.parse(oldCategories) : INITIAL_CATEGORIES
+                    });
+                    books.push(migrated);
+                }
+                books = books.map(b => ({
+                    ...b,
+                    categories: Array.isArray(b.categories) && b.categories.length ? b.categories : structuredClone(INITIAL_CATEGORIES),
+                    expenses: Array.isArray(b.expenses) ? b.expenses.map(normalizeEntry) : []
+                }));
+                writeLocalBooks(books);
+                renderBooks();
+                document.getElementById('create-book-button').disabled = false;
+            } catch (error) {
+                document.getElementById('book-status').textContent = error.message;
+                document.getElementById('book-list').textContent = 'Your books could not be loaded.';
+                document.getElementById('retry-books').hidden = false;
+            }
+        }
+
+        function computeBookNetBalance(book) {
+            return (book.expenses || []).reduce((sum, entry) => {
+                const amt = Math.round(Number(entry.amount || 0) * 100);
+                return sum + (entry.type === 'income' ? amt : -amt);
+            }, 0) / 100;
+        }
+
+        function renderBooks() {
+            const list = document.getElementById('book-list');
+            list.replaceChildren();
+            if (!books.length) {
+                list.innerHTML = '<div class="m3-card p-6 text-center"><span class="material-icons-outlined text-4xl text-m3-primary mb-2" aria-hidden="true">auto_stories</span><h3 class="font-bold">A fresh page for your finances</h3><p class="text-sm text-m3-onSurfaceVariant mt-2">Create your first account book to start tracking income & expenses.</p></div>';
+            }
+            books.forEach(book => {
+                const button = document.createElement('button');
+                button.className = 'book-card';
+                const balance = computeBookNetBalance(book);
+                button.innerHTML = '<span class="material-icons-outlined text-m3-primary bg-m3-primaryContainer p-3 rounded-xl" aria-hidden="true">menu_book</span><span class="min-w-0 flex-1"><span class="block font-bold break-words">' + escapeHtml(book.name) + '</span><span class="block text-[11px] text-m3-onSurfaceVariant mt-1">Net Balance</span><span class="block text-lg font-bold ' + (balance < 0 ? 'text-rose-700' : 'text-m3-primary') + '">' + formatINR(balance) + '</span></span><span aria-hidden="true" class="text-m3-primary">›</span>';
+                button.onclick = () => openBook(book.id);
+                list.append(button);
+            });
+        }
+
+        function openBook(id) {
+            const book = books.find(b => b.id === id);
+            if (!book) return;
+            activeBookId = id;
+            categories = structuredClone(book.categories);
+            expenses = structuredClone(book.expenses).map(normalizeEntry);
+            filterState = { type: 'ALL', keyword: '', categoryId: 'ALL', dateFrom: '', dateTo: '' };
+            syncQuickTypePills();
+            document.getElementById('active-book-name').textContent = book.name;
+            document.getElementById('landing-screen').hidden = true;
+            document.getElementById('dashboard-screen').hidden = false;
+            document.getElementById('dashboard-screen').inert = false;
+            renderCategoryDropdowns();
+            renderExpensesList();
+            renderCategoriesList();
+            switchTab('expenses');
+            document.getElementById('main-content').scrollTop = 0;
+            document.querySelector('[onclick="showLanding()"]')?.focus();
+        }
+
+        async function showLanding() {
+            await saveQueue;
+            if (saveFailed) { persistActiveBook(); await saveQueue; if (saveFailed) return; }
+            document.getElementById('dashboard-screen').hidden = true;
+            document.getElementById('dashboard-screen').inert = true;
+            document.getElementById('exited-screen').hidden = true;
+            document.getElementById('landing-screen').hidden = false;
+            renderBooks();
+            document.getElementById('landing-title').focus();
+        }
+
+        function openCreateBook() {
+            document.getElementById('book-name').value = '';
+            document.getElementById('create-book-error').textContent = '';
+            document.getElementById('create-book-dialog').showModal();
+        }
+
+        async function createBook(event) {
+            event.preventDefault();
+            const name = document.getElementById('book-name').value.trim();
+            if (!name) {
+                document.getElementById('create-book-error').textContent = 'Please enter a book name.';
+                return;
+            }
+            document.getElementById('save-book-button').disabled = true;
+            try {
+                const book = await bookAPI('', 'POST', { name, categories: INITIAL_CATEGORIES, expenses: [] });
+                books.push(book);
+                renderBooks();
+                document.getElementById('create-book-dialog').close();
+                openBook(book.id);
+            } catch (error) {
+                document.getElementById('create-book-error').textContent = error.message;
+            } finally {
+                document.getElementById('save-book-button').disabled = false;
+            }
+        }
+
+        function persistActiveBook() {
+            if (!activeBookId) return;
+            const book = books.find(b => b.id === activeBookId);
+            if (!book) return;
+            book.categories = structuredClone(categories);
+            book.expenses = structuredClone(expenses).map(normalizeEntry);
+            writeLocalBooks(books);
+            const id = book.id;
+            const data = { categories: book.categories, expenses: book.expenses };
+            document.getElementById('save-status').textContent = 'Saving…';
+            saveQueue = saveQueue.then(async () => {
+                try {
+                    await bookAPI('/' + id, 'PUT', data);
+                    saveFailed = false;
+                    document.getElementById('save-status').textContent = '';
+                } catch {
+                    saveFailed = false;
+                    document.getElementById('save-status').textContent = '';
+                }
+            });
+        }
+
+        function saveCategoriesToStorage() { persistActiveBook(); }
+        function saveExpensesToStorage() { persistActiveBook(); }
+
+        function exitApp() {
+            document.getElementById('exit-dialog').close();
+            document.getElementById('landing-screen').hidden = true;
+            document.getElementById('exited-screen').hidden = false;
+            document.getElementById('exited-title').focus();
+        }
+
+        window.addEventListener('beforeunload', event => {
+            if (document.getElementById('save-status').textContent) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.getElementById('view-expenses').classList.add('hidden');
+            document.getElementById('view-categories').classList.add('hidden');
+            document.getElementById('view-analytics').classList.add('hidden');
+
+            ['expenses', 'categories', 'analytics'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                const pill = btn.querySelector('div');
+                btn.classList.remove('text-m3-primary');
+                btn.classList.add('text-m3-onSurfaceVariant');
+                pill.classList.remove('bg-m3-primaryContainer/80');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            activeNav.classList.remove('text-m3-onSurfaceVariant');
+            activeNav.classList.add('text-m3-primary');
+            activeNav.querySelector('div').classList.add('bg-m3-primaryContainer/80');
+
+            const fab = document.getElementById('main-fab');
+            if (tabName === 'expenses') {
+                fab.classList.remove('hidden');
+            } else {
+                fab.classList.add('hidden');
+            }
+
+            if (tabName === 'analytics') {
+                renderAnalytics();
+            }
+        }
+
+        function setQuickTypeFilter(type) {
+            filterState.type = type;
+            syncQuickTypePills();
+            renderExpensesList();
+        }
+
+        function syncQuickTypePills() {
+            const types = ['ALL', 'income', 'expense'];
+            types.forEach(t => {
+                const el = document.getElementById(`pill-type-${t}`);
+                if (!el) return;
+                if (filterState.type === t) {
+                    el.className = 'px-3 py-1.5 rounded-full font-semibold bg-m3-primary text-m3-onPrimary transition';
+                } else if (t === 'income') {
+                    el.className = 'px-3 py-1.5 rounded-full font-semibold bg-white text-emerald-700 border border-emerald-200 transition';
+                } else if (t === 'expense') {
+                    el.className = 'px-3 py-1.5 rounded-full font-semibold bg-white text-rose-700 border border-rose-200 transition';
+                } else {
+                    el.className = 'px-3 py-1.5 rounded-full font-semibold bg-white text-m3-onSurface border border-m3-surfaceVariant transition';
+                }
+            });
+        }
+
+        function getFilteredExpenses() {
+            return expenses.filter(exp => {
+                const entryType = exp.type === 'income' ? 'income' : 'expense';
+                if (filterState.type !== 'ALL' && entryType !== filterState.type) {
+                    return false;
+                }
+                if (filterState.keyword) {
+                    const q = filterState.keyword.toLowerCase();
+                    const modeMatch = (exp.paymentMode || '').toLowerCase().includes(q);
+                    const descMatch = (exp.description || '').toLowerCase().includes(q);
+                    if (!descMatch && !modeMatch) return false;
+                }
+                if (filterState.categoryId !== 'ALL' && exp.categoryId !== filterState.categoryId) {
+                    return false;
+                }
+                if (filterState.dateFrom && exp.date < filterState.dateFrom) {
+                    return false;
+                }
+                if (filterState.dateTo && exp.date > filterState.dateTo) {
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        function renderExpensesList() {
+            const listContainer = document.getElementById('expense-list-container');
+            const filtered = getFilteredExpenses();
+
+            const totalIncome = filtered
+                .filter(e => e.type === 'income')
+                .reduce((acc, curr) => acc + parseFloat(curr.amount || 0), 0);
+            const totalExpense = filtered
+                .filter(e => e.type !== 'income')
+                .reduce((acc, curr) => acc + parseFloat(curr.amount || 0), 0);
+            const netBalance = totalIncome - totalExpense;
+
+            document.getElementById('dashboard-total-income').textContent = formatINR(totalIncome);
+            document.getElementById('dashboard-total-expense').textContent = formatINR(totalExpense);
+            document.getElementById('dashboard-net-balance').textContent = formatINR(netBalance);
+            document.getElementById('entry-count').textContent = filtered.length;
+
+            const isFiltered = filterState.type !== 'ALL' || filterState.keyword || filterState.categoryId !== 'ALL' || filterState.dateFrom || filterState.dateTo;
+            const filterBar = document.getElementById('filter-indicator-bar');
+            if (isFiltered) {
+                filterBar.classList.remove('hidden');
+                document.getElementById('filter-indicator-text').textContent = `Filtered: ${filtered.length} entry/entries shown`;
+                document.getElementById('active-filter-label').textContent = filterState.type === 'ALL' ? 'Filtered Search' : filterState.type.toUpperCase();
+            } else {
+                filterBar.classList.add('hidden');
+                document.getElementById('active-filter-label').textContent = 'All Records';
+            }
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-10 text-m3-onSurfaceVariant space-y-2">
+                        <span class="material-icons-outlined text-4xl text-m3-outline">receipt</span>
+                        <p class="text-xs">No income or expense entries found.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sorted = [...filtered].sort((a, b) => {
+                const dtA = `${a.date || ''}T${a.time || '00:00'}`;
+                const dtB = `${b.date || ''}T${b.time || '00:00'}`;
+                return dtB.localeCompare(dtA);
+            });
+
+            listContainer.innerHTML = sorted.map(exp => {
+                const isIncome = exp.type === 'income';
+                const category = categories.find(c => c.id === exp.categoryId) || {
+                    name: 'Uncategorized', icon: 'help_outline', color: '#6B7280'
+                };
+                const amtText = `${isIncome ? '+' : '-'}${formatINR(exp.amount)}`;
+
+                return `
+                    <div class="m3-card p-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0" style="background-color: ${category.color}">
+                                <span class="material-icons-outlined text-xl">${category.icon}</span>
+                            </div>
+                            <div class="overflow-hidden">
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="font-bold text-sm text-m3-onSurface truncate">${escapeHtml(exp.description)}</h4>
+                                    <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${isIncome ? 'Income' : 'Expense'}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-[11px] text-m3-onSurfaceVariant truncate">
+                                    <span>${escapeHtml(category.name)}</span>
+                                    <span>•</span>
+                                    <span>${exp.date}</span>
+                                    <span>${exp.time || ''}</span>
+                                    ${exp.paymentMode ? `<span>• ${escapeHtml(exp.paymentMode)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0 ml-2">
+                            <span class="font-bold text-sm ${isIncome ? 'text-emerald-700' : 'text-rose-700'}">${amtText}</span>
+                            <button onclick="openExpenseModal('${exp.id}')" class="text-m3-outline hover:text-m3-primary p-1 rounded-full" title="Edit">
+                                <span class="material-icons-outlined text-base">edit</span>
+                            </button>
+                            <button onclick="deleteExpense('${exp.id}')" class="text-m3-outline hover:text-m3-error p-1 rounded-full" title="Delete">
+                                <span class="material-icons-outlined text-base">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCategoriesList() {
+            const container = document.getElementById('category-list-container');
+            if (categories.length === 0) {
+                container.innerHTML = `<p class="text-xs text-center text-m3-onSurfaceVariant py-4">No categories created yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = categories.map(cat => {
+                const count = expenses.filter(e => e.categoryId === cat.id).length;
+                const catType = cat.type || 'both';
+                const badgeText = catType === 'income' ? 'Income' : catType === 'expense' ? 'Expense' : 'Both';
+
+                return `
+                    <div class="m3-card p-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white" style="background-color: ${cat.color}">
+                                <span class="material-icons-outlined text-xl">${cat.icon}</span>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="font-bold text-sm text-m3-onSurface">${escapeHtml(cat.name)}</h4>
+                                    <span class="text-[9px] bg-m3-primaryContainer text-m3-onPrimaryContainer px-1.5 py-0.5 rounded font-semibold">${badgeText}</span>
+                                    ${!cat.enabled ? '<span class="text-[9px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded">Off</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-m3-onSurfaceVariant">${count} associated entry/entries</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleCategoryEnable('${cat.id}')" title="Toggle active status" class="text-xs px-2 py-1 rounded-lg font-medium border ${cat.enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-gray-100 text-gray-500'}">
+                                ${cat.enabled ? 'Active' : 'Off'}
+                            </button>
+                            <button onclick="openCategoryModal('${cat.id}')" class="text-m3-outline hover:text-m3-primary p-1 rounded-full">
+                                <span class="material-icons-outlined text-base">edit</span>
+                            </button>
+                            <button onclick="deleteCategory('${cat.id}')" class="text-m3-outline hover:text-m3-error p-1 rounded-full">
+                                <span class="material-icons-outlined text-base">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCategoryDropdowns(selectedType = null) {
+            const expSelect = document.getElementById('expense-category');
+            const filterSelect = document.getElementById('filter-category');
+            const typeToMatch = selectedType || document.querySelector('input[name="entry-type"]:checked')?.value || 'all';
+
+            const enabledCategories = categories.filter(c => {
+                if (!c.enabled) return false;
+                if (typeToMatch === 'all') return true;
+                const cType = c.type || 'both';
+                return cType === 'both' || cType === typeToMatch;
+            });
+
+            const listForDropdown = enabledCategories.length ? enabledCategories : categories.filter(c => c.enabled);
+            expSelect.innerHTML = listForDropdown.map(c =>
+                `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+            ).join('');
+
+            filterSelect.innerHTML = `<option value="ALL">All Categories</option>` + categories.map(c =>
+                `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+            ).join('');
+        }
+
+        function onEntryTypeChange() {
+            const selectedType = document.querySelector('input[name="entry-type"]:checked')?.value || 'expense';
+            const expLabel = document.getElementById('type-label-expense');
+            const incLabel = document.getElementById('type-label-income');
+
+            if (selectedType === 'income') {
+                incLabel.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 cursor-pointer text-xs font-bold transition';
+                expLabel.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border border-m3-outline/30 bg-m3-background text-m3-onSurfaceVariant cursor-pointer text-xs font-bold transition';
+            } else {
+                expLabel.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 cursor-pointer text-xs font-bold transition';
+                incLabel.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border border-m3-outline/30 bg-m3-background text-m3-onSurfaceVariant cursor-pointer text-xs font-bold transition';
+            }
+
+            const currentCat = document.getElementById('expense-category').value;
+            renderCategoryDropdowns(selectedType);
+            if (currentCat && [...document.getElementById('expense-category').options].some(o => o.value === currentCat)) {
+                document.getElementById('expense-category').value = currentCat;
+            }
+        }
+
+        function openExpenseModal(id = null, defaultType = 'expense') {
+            const modal = document.getElementById('expense-modal');
+            const title = document.getElementById('expense-modal-title');
+            const form = document.getElementById('expense-form');
+            form.reset();
+
+            if (id) {
+                const exp = expenses.find(e => e.id === id);
+                if (exp) {
+                    const entryType = exp.type === 'income' ? 'income' : 'expense';
+                    title.textContent = entryType === 'income' ? 'Edit Income Entry' : 'Edit Expense Entry';
+                    document.querySelector(`input[name="entry-type"][value="${entryType}"]`).checked = true;
+                    onEntryTypeChange();
+                    document.getElementById('expense-id').value = exp.id;
+                    document.getElementById('expense-amount').value = exp.amount;
+                    document.getElementById('expense-desc').value = exp.description;
+                    document.getElementById('expense-category').value = exp.categoryId;
+                    document.getElementById('expense-payment').value = exp.paymentMode || 'Cash';
+                    document.getElementById('expense-date').value = exp.date || getTodayISO();
+                    document.getElementById('expense-time').value = exp.time || getNowTimeHHMM();
+                }
+            } else {
+                const typeVal = defaultType === 'income' ? 'income' : 'expense';
+                title.textContent = typeVal === 'income' ? 'Add Income Entry' : 'Add Expense Entry';
+                document.querySelector(`input[name="entry-type"][value="${typeVal}"]`).checked = true;
+                onEntryTypeChange();
+                document.getElementById('expense-id').value = '';
+                document.getElementById('expense-payment').value = 'Cash';
+                document.getElementById('expense-date').value = getTodayISO();
+                document.getElementById('expense-time').value = getNowTimeHHMM();
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeExpenseModal() {
+            const modal = document.getElementById('expense-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function saveExpense(e) {
+            e.preventDefault();
+            const id = document.getElementById('expense-id').value;
+            const type = document.querySelector('input[name="entry-type"]:checked')?.value || 'expense';
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            const description = document.getElementById('expense-desc').value.trim();
+            const categoryId = document.getElementById('expense-category').value;
+            const paymentMode = document.getElementById('expense-payment').value;
+            const date = document.getElementById('expense-date').value;
+            const time = document.getElementById('expense-time').value || getNowTimeHHMM();
+
+            const entryObj = { id: id || ('txn-' + Date.now()), type, amount, description, categoryId, paymentMode, date, time };
+
+            if (id) {
+                const index = expenses.findIndex(x => x.id === id);
+                if (index !== -1) expenses[index] = entryObj;
+            } else {
+                expenses.push(entryObj);
+            }
+
+            saveExpensesToStorage();
+            closeExpenseModal();
+            renderExpensesList();
+            renderAnalytics();
+        }
+
+        function deleteExpense(id) {
+            if (confirm('Are you sure you want to delete this transaction record?')) {
+                expenses = expenses.filter(e => e.id !== id);
+                saveExpensesToStorage();
+                renderExpensesList();
+                renderAnalytics();
+            }
+        }
+
+        function openCategoryModal(id = null) {
+            const modal = document.getElementById('category-modal');
+            const title = document.getElementById('category-modal-title');
+            const form = document.getElementById('category-form');
+            form.reset();
+
+            if (id) {
+                const cat = categories.find(c => c.id === id);
+                if (cat) {
+                    title.textContent = 'Edit Category';
+                    document.getElementById('category-id').value = cat.id;
+                    document.getElementById('category-name').value = cat.name;
+                    document.getElementById('category-type').value = cat.type || 'both';
+                    document.getElementById('category-icon').value = cat.icon;
+                    document.getElementById('category-color').value = cat.color;
+                    document.getElementById('category-enabled').checked = cat.enabled;
+                }
+            } else {
+                title.textContent = 'Add Category';
+                document.getElementById('category-id').value = '';
+                document.getElementById('category-type').value = 'both';
+                document.getElementById('category-enabled').checked = true;
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeCategoryModal() {
+            const modal = document.getElementById('category-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function saveCategory(e) {
+            e.preventDefault();
+            const id = document.getElementById('category-id').value;
+            const name = document.getElementById('category-name').value.trim();
+            const type = document.getElementById('category-type').value;
+            const icon = document.getElementById('category-icon').value;
+            const color = document.getElementById('category-color').value;
+            const enabled = document.getElementById('category-enabled').checked;
+
+            if (id) {
+                const index = categories.findIndex(c => c.id === id);
+                if (index !== -1) categories[index] = { id, name, type, icon, color, enabled };
+            } else {
+                categories.push({ id: 'cat-' + Date.now(), name, type, icon, color, enabled });
+            }
+
+            saveCategoriesToStorage();
+            closeCategoryModal();
+            renderCategoryDropdowns();
+            renderCategoriesList();
+            renderExpensesList();
+            renderAnalytics();
+        }
+
+        function toggleCategoryEnable(id) {
+            const cat = categories.find(c => c.id === id);
+            if (cat) {
+                cat.enabled = !cat.enabled;
+                saveCategoriesToStorage();
+                renderCategoryDropdowns();
+                renderCategoriesList();
+            }
+        }
+
+        function deleteCategory(id) {
+            const linked = expenses.filter(e => e.categoryId === id);
+            if (linked.length > 0) {
+                if (!confirm(`Warning: ${linked.length} entry/entries use this category. Continue?`)) return;
+            } else if (!confirm('Are you sure you want to delete this category?')) {
+                return;
+            }
+
+            categories = categories.filter(c => c.id !== id);
+            saveCategoriesToStorage();
+            renderCategoryDropdowns();
+            renderCategoriesList();
+            renderExpensesList();
+            renderAnalytics();
+        }
+
+        function toggleSearchFilterModal() {
+            const modal = document.getElementById('filter-modal');
+            if (modal.classList.contains('hidden')) {
+                document.getElementById('filter-type').value = filterState.type || 'ALL';
+                document.getElementById('filter-keyword').value = filterState.keyword;
+                document.getElementById('filter-category').value = filterState.categoryId;
+                document.getElementById('filter-date-from').value = filterState.dateFrom;
+                document.getElementById('filter-date-to').value = filterState.dateTo;
+
+                modal.classList.remove('hidden');
+                setTimeout(() => modal.classList.remove('opacity-0'), 10);
+            } else {
+                modal.classList.add('opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        }
+
+        function applyFilters() {
+            filterState.type = document.getElementById('filter-type').value;
+            filterState.keyword = document.getElementById('filter-keyword').value.trim();
+            filterState.categoryId = document.getElementById('filter-category').value;
+            filterState.dateFrom = document.getElementById('filter-date-from').value;
+            filterState.dateTo = document.getElementById('filter-date-to').value;
+
+            syncQuickTypePills();
+            toggleSearchFilterModal();
+            renderExpensesList();
+        }
+
+        function resetFilters() {
+            filterState = { type: 'ALL', keyword: '', categoryId: 'ALL', dateFrom: '', dateTo: '' };
+            document.getElementById('filter-type').value = 'ALL';
+            document.getElementById('filter-keyword').value = '';
+            document.getElementById('filter-category').value = 'ALL';
+            document.getElementById('filter-date-from').value = '';
+            document.getElementById('filter-date-to').value = '';
+
+            syncQuickTypePills();
+            renderExpensesList();
+            const modal = document.getElementById('filter-modal');
+            if (!modal.classList.contains('hidden')) {
+                toggleSearchFilterModal();
+            }
+        }
+
+        function toggleSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                setTimeout(() => modal.classList.remove('opacity-0'), 10);
+            } else {
+                modal.classList.add('opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        }
+
+        function exportJSONData() {
+            const backupData = {
+                app: 'DIET - Daily Income Expense Tracker',
+                company: 'Lighthouse Academy',
+                categories,
+                expenses,
+                exportDate: new Date().toISOString()
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `DIET_Backup_${getTodayISO()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importJSONData(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.categories && parsed.expenses) {
+                        categories = parsed.categories;
+                        expenses = parsed.expenses.map(normalizeEntry);
+                        saveCategoriesToStorage();
+                        saveExpensesToStorage();
+                        renderCategoryDropdowns();
+                        renderExpensesList();
+                        renderCategoriesList();
+                        renderAnalytics();
+                        alert('Data imported successfully!');
+                        toggleSettingsModal();
+                    } else {
+                        alert('Invalid backup JSON format.');
+                    }
+                } catch {
+                    alert('Error parsing JSON file.');
+                }
+            };
+            if (event.target.files[0]) {
+                fileReader.readAsText(event.target.files[0]);
+            }
+        }
+
+        // ==================== DAILY / WEEKLY / MONTHLY / YEARLY REPORT MODULE ====================
+
+        function formatDateLocal(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function applyReportPeriod(period) {
+            activeReportPeriod = period;
+            const now = new Date();
+            const todayStr = formatDateLocal(now);
+            let fromStr = todayStr;
+            let toStr = todayStr;
+
+            if (period === 'daily') {
+                fromStr = todayStr;
+                toStr = todayStr;
+            } else if (period === 'weekly') {
+                const startOfWeek = new Date(now);
+                const day = now.getDay(); // 0 = Sun
+                const diffToMon = day === 0 ? -6 : 1 - day;
+                startOfWeek.setDate(now.getDate() + diffToMon);
+                fromStr = formatDateLocal(startOfWeek);
+                toStr = todayStr;
+            } else if (period === 'monthly') {
+                fromStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+                toStr = todayStr;
+            } else if (period === 'yearly') {
+                fromStr = `${now.getFullYear()}-01-01`;
+                toStr = todayStr;
+            }
+
+            document.getElementById('report-date-from').value = fromStr;
+            document.getElementById('report-date-to').value = toStr;
+
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                if (btn.dataset.period === period) {
+                    btn.className = 'period-btn py-2 rounded-xl font-semibold border border-m3-primary bg-m3-primary text-m3-onPrimary';
+                } else {
+                    btn.className = 'period-btn py-2 rounded-xl font-semibold border border-m3-outline/30 bg-m3-background text-m3-onSurface';
+                }
+            });
+
+            const labels = {
+                daily: 'Daily Summary',
+                weekly: 'Weekly Summary',
+                monthly: 'Monthly Summary',
+                yearly: 'Yearly Summary',
+                custom: 'Custom Range Summary'
+            };
+            document.getElementById('report-period-heading').textContent = labels[period] || 'Report Summary';
+            updateReportPreview();
+        }
+
+        function markCustomPeriod() {
+            activeReportPeriod = 'custom';
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.className = 'period-btn py-2 rounded-xl font-semibold border border-m3-outline/30 bg-m3-background text-m3-onSurface';
+            });
+            document.getElementById('report-period-heading').textContent = 'Custom Range Summary';
+        }
+
+        function toggleReportModal() {
+            const modal = document.getElementById('report-modal');
+            if (modal.classList.contains('hidden')) {
+                const reportCatSelect = document.getElementById('report-category');
+                reportCatSelect.innerHTML = `<option value="ALL">All Categories</option>` + categories.map(c =>
+                    `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+                ).join('');
+
+                document.getElementById('report-type').value = filterState.type || 'ALL';
+                document.getElementById('report-category').value = filterState.categoryId || 'ALL';
+                document.getElementById('report-keyword').value = filterState.keyword || '';
+
+                applyReportPeriod('monthly');
+
+                modal.classList.remove('hidden');
+                setTimeout(() => modal.classList.remove('opacity-0'), 10);
+            } else {
+                modal.classList.add('opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        }
+
+        function getReportData() {
+            const fromDate = document.getElementById('report-date-from').value;
+            const toDate = document.getElementById('report-date-to').value;
+            const typeFilter = document.getElementById('report-type').value;
+            const categoryId = document.getElementById('report-category').value;
+            const keyword = document.getElementById('report-keyword').value.trim().toLowerCase();
+
+            return expenses.filter(exp => {
+                const entryType = exp.type === 'income' ? 'income' : 'expense';
+                if (typeFilter !== 'ALL' && entryType !== typeFilter) return false;
+                if (fromDate && exp.date < fromDate) return false;
+                if (toDate && exp.date > toDate) return false;
+                if (categoryId !== 'ALL' && exp.categoryId !== categoryId) return false;
+                if (keyword) {
+                    const descMatch = (exp.description || '').toLowerCase().includes(keyword);
+                    const modeMatch = (exp.paymentMode || '').toLowerCase().includes(keyword);
+                    if (!descMatch && !modeMatch) return false;
+                }
+                return true;
+            }).sort((a, b) => `${a.date}T${a.time || '00:00'}`.localeCompare(`${b.date}T${b.time || '00:00'}`));
+        }
+
+        function updateReportPreview() {
+            const records = getReportData();
+            const totalIncome = records.filter(r => r.type === 'income').reduce((acc, r) => acc + parseFloat(r.amount || 0), 0);
+            const totalExpense = records.filter(r => r.type !== 'income').reduce((acc, r) => acc + parseFloat(r.amount || 0), 0);
+            const net = totalIncome - totalExpense;
+
+            document.getElementById('report-preview-count').textContent = `${records.length} entries`;
+            document.getElementById('report-preview-income').textContent = formatINR(totalIncome);
+            document.getElementById('report-preview-expense').textContent = formatINR(totalExpense);
+            document.getElementById('report-preview-net').textContent = formatINR(net);
+
+            const rowsContainer = document.getElementById('report-screen-rows');
+            if (!records.length) {
+                rowsContainer.innerHTML = `<p class="text-m3-onSurfaceVariant text-center py-3">No entries in this period.</p>`;
+                return;
+            }
+
+            rowsContainer.innerHTML = records.map(r => {
+                const isInc = r.type === 'income';
+                const cat = categories.find(c => c.id === r.categoryId);
+                return `
+                    <div class="flex justify-between items-center py-1 border-b border-m3-surfaceVariant/50 last:border-0">
+                        <div class="truncate pr-2">
+                            <span class="font-semibold text-m3-onSurface">${escapeHtml(r.description)}</span>
+                            <span class="text-m3-onSurfaceVariant"> (${r.date} ${r.time || ''} • ${escapeHtml(cat ? cat.name : 'General')})</span>
+                        </div>
+                        <span class="font-bold shrink-0 ${isInc ? 'text-emerald-700' : 'text-rose-700'}">${isInc ? '+' : '-'}${formatINR(r.amount)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function generateReport() {
+            const records = getReportData();
+            if (records.length === 0) {
+                alert('No matching income or expense records found for the selected period and filters.');
+                return;
+            }
+
+            const format = document.querySelector('input[name="report-format"]:checked').value;
+            const fromDate = document.getElementById('report-date-from').value || 'Beginning';
+            const toDate = document.getElementById('report-date-to').value || 'Present';
+            const periodLabel = activeReportPeriod.toUpperCase();
+
+            if (format === 'excel') {
+                exportExcelReport(records, fromDate, toDate, periodLabel);
+            } else {
+                exportPDFReport(records, fromDate, toDate, periodLabel).catch(error => {
+                    alert(error.message || 'Unable to export the PDF report.');
+                });
+            }
+
+            toggleReportModal();
+        }
+
+        function exportExcelReport(records, fromDate, toDate, periodLabel) {
+            const bookName = document.getElementById('active-book-name').textContent || 'Account Book';
+            const excelRows = records.map((exp, index) => {
+                const isInc = exp.type === 'income';
+                const cat = categories.find(c => c.id === exp.categoryId);
+                return {
+                    'S.No': index + 1,
+                    'Date': exp.date,
+                    'Time': exp.time || '',
+                    'Type': isInc ? 'Income' : 'Expense',
+                    'Description': exp.description,
+                    'Category': cat ? cat.name : 'Uncategorized',
+                    'Payment Mode': exp.paymentMode || 'Cash',
+                    'Amount (₹)': isInc ? parseFloat(exp.amount) : -parseFloat(exp.amount)
+                };
+            });
+
+            const totalIncome = records.filter(r => r.type === 'income').reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+            const totalExpense = records.filter(r => r.type !== 'income').reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+            const netBalance = totalIncome - totalExpense;
+
+            excelRows.push({ 'S.No': '', 'Date': '', 'Time': '', 'Type': '', 'Description': 'TOTAL INCOME', 'Category': '', 'Payment Mode': '', 'Amount (₹)': totalIncome });
+            excelRows.push({ 'S.No': '', 'Date': '', 'Time': '', 'Type': '', 'Description': 'TOTAL EXPENSE', 'Category': '', 'Payment Mode': '', 'Amount (₹)': -totalExpense });
+            excelRows.push({ 'S.No': '', 'Date': '', 'Time': '', 'Type': '', 'Description': 'NET BALANCE', 'Category': '', 'Payment Mode': '', 'Amount (₹)': netBalance });
+
+            const worksheet = XLSX.utils.json_to_sheet(excelRows);
+            for (let row = 2; row <= excelRows.length + 1; row++) {
+                if (worksheet[`H${row}`]) worksheet[`H${row}`].z = '"₹"#,##0.00;-"₹"#,##0.00;"₹"0.00';
+            }
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, `${periodLabel} Report`);
+            XLSX.writeFile(workbook, `DIET_${periodLabel}_${bookName.replace(/\s+/g, '_')}_${fromDate}_to_${toDate}.xlsx`);
+        }
+
+        async function exportPDFReport(records, fromDate, toDate, periodLabel) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const bookName = document.getElementById('active-book-name').textContent || 'Account Book';
+
+            let fontName = 'helvetica';
+            try {
+                for (const style of ['normal', 'bold']) {
+                    const filename = `NotoSans-${style === 'bold' ? 'Bold' : 'Regular'}.ttf`;
+                    const response = await fetch(`assets/fonts/${filename}`);
+                    if (response.ok) {
+                        const bytes = new Uint8Array(await response.arrayBuffer());
+                        let binary = '';
+                        for (const byte of bytes) binary += String.fromCharCode(byte);
+                        doc.addFileToVFS(filename, btoa(binary));
+                        doc.addFont(filename, 'NotoSans', style);
+                        fontName = 'NotoSans';
+                    }
+                }
+            } catch {
+                fontName = 'helvetica';
+            }
+
+            const currPrefix = fontName === 'NotoSans' ? '₹' : 'Rs. ';
+            doc.setFont(fontName, 'normal');
+
+            doc.setFontSize(16);
+            doc.setTextColor(103, 80, 164);
+            doc.text('DIET - Daily Income Expense Tracker', 14, 18);
+
+            doc.setFontSize(10);
+            doc.setTextColor(80);
+            doc.text('Lighthouse Academy | 87545-93261 / write2lighthouseacademy@gmail.com', 14, 24);
+            doc.text(`Book: ${bookName} | Period (${periodLabel}): ${fromDate} to ${toDate}`, 14, 30);
+
+            const totalIncome = records.filter(r => r.type === 'income').reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+            const totalExpense = records.filter(r => r.type !== 'income').reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+            const netBalance = totalIncome - totalExpense;
+
+            doc.setTextColor(30);
+            doc.text(`Total Income: ${currPrefix}${totalIncome.toFixed(2)}   |   Total Expense: ${currPrefix}${totalExpense.toFixed(2)}   |   Net: ${currPrefix}${netBalance.toFixed(2)}`, 14, 37);
+
+            const tableRows = records.map((exp, idx) => {
+                const isInc = exp.type === 'income';
+                const cat = categories.find(c => c.id === exp.categoryId);
+                return [
+                    idx + 1,
+                    `${exp.date} ${exp.time || ''}`.trim(),
+                    isInc ? 'Income' : 'Expense',
+                    exp.description,
+                    cat ? cat.name : 'Uncategorized',
+                    `${isInc ? '+' : '-'}${currPrefix}${parseFloat(exp.amount).toFixed(2)}`
+                ];
+            });
+
+            tableRows.push(['', '', '', 'NET BALANCE', '', `${currPrefix}${netBalance.toFixed(2)}`]);
+
+            doc.autoTable({
+                startY: 42,
+                head: [['#', 'Date & Time', 'Type', 'Description', 'Category', 'Amount']],
+                body: tableRows,
+                styles: { font: fontName, fontSize: 8.5 },
+                headStyles: { fillColor: [103, 80, 164] },
+                theme: 'striped',
+                didParseCell: function(data) {
+                    if (data.row.index === tableRows.length - 1) {
+                        data.cell.styles.fontStyle = 'bold';
+                    }
+                }
+            });
+
+            doc.save(`DIET_${periodLabel}_${fromDate}_to_${toDate}.pdf`);
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure? This will reset entries and categories in this account book.')) {
+                categories = structuredClone(INITIAL_CATEGORIES);
+                expenses = [];
+                saveCategoriesToStorage();
+                saveExpensesToStorage();
+                renderCategoryDropdowns();
+                renderExpensesList();
+                renderCategoriesList();
+                renderAnalytics();
+                toggleSettingsModal();
+            }
+        }
+
+        function renderAnalytics() {
+            const summaryContainer = document.getElementById('analytics-summary-list');
+            const mode = document.getElementById('analytics-mode')?.value || 'expense';
+            document.getElementById('chart-title').textContent = mode === 'income' ? 'Income by Category' : 'Expenses by Category';
+
+            const filteredEntries = getFilteredExpenses().filter(e =>
+                mode === 'income' ? e.type === 'income' : e.type !== 'income'
+            );
+
+            const totalsByCategory = {};
+            let grandTotal = 0;
+
+            filteredEntries.forEach(exp => {
+                const amt = parseFloat(exp.amount || 0);
+                grandTotal += amt;
+                totalsByCategory[exp.categoryId] = (totalsByCategory[exp.categoryId] || 0) + amt;
+            });
+
+            const labels = [];
+            const dataValues = [];
+            const backgroundColors = [];
+            let summaryHTML = '';
+
+            categories.forEach(cat => {
+                const total = totalsByCategory[cat.id] || 0;
+                if (total > 0) {
+                    labels.push(cat.name);
+                    dataValues.push(total);
+                    backgroundColors.push(cat.color);
+                    const percentage = grandTotal > 0 ? ((total / grandTotal) * 100).toFixed(1) : '0.0';
+
+                    summaryHTML += `
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-gray-100 last:border-0">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full inline-block" style="background-color: ${cat.color}"></span>
+                                <span class="font-medium text-m3-onSurface">${escapeHtml(cat.name)}</span>
+                            </div>
+                            <div class="font-bold text-m3-onSurface">
+                                ${formatINR(total)} <span class="text-[10px] text-m3-onSurfaceVariant font-normal">(${percentage}%)</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            if (dataValues.length === 0) {
+                summaryContainer.innerHTML = `<p class="text-xs text-center text-m3-onSurfaceVariant py-4">No ${mode} data to visualize.</p>`;
+            } else {
+                summaryContainer.innerHTML = summaryHTML;
+            }
+
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            if (dataValues.length > 0) {
+                chartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: dataValues,
+                            backgroundColor: backgroundColors,
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: context => `${context.label}: ${formatINR(context.parsed)}`
+                                }
+                            }
+                        },
+                        cutout: '70%'
+                    }
+                });
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
